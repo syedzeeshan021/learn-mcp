@@ -3,6 +3,15 @@ import { describe, expect, it } from "vitest";
 
 const TITLES = Array.from({ length: 20 }, (_, i) => `Concurrent note ${i + 1}`);
 
+// cf infers the Worker's exports from a config path, so the type is optional
+// even though the default export always exists at runtime.
+const worker = exports.default;
+
+function workerFetch(input: string, init: RequestInit): Promise<Response> {
+  if (!worker) throw new Error("The Worker's default export is missing");
+  return worker.fetch(input, init);
+}
+
 type ToolResult = {
   id: number;
   result: {
@@ -21,7 +30,7 @@ async function callTool(
   args: Record<string, unknown>,
   id: number,
 ): Promise<ToolResult> {
-  const response = await exports.default.fetch("https://example.com/mcp", {
+  const response = await workerFetch("https://example.com/mcp", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

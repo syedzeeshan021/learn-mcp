@@ -7,6 +7,9 @@ coverage/
 # Cloudflare Wrangler local state
 .wrangler/
 
+# Cloudflare CLI generated state (build output, types)
+.cloudflare/
+
 # Secrets: never commit these (your fork is public)
 .dev.vars
 .dev.vars.*
