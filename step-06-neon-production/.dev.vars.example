@@ -1,0 +1,19 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+# Generate a secret with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+BETTER_AUTH_SECRET=replace-with-a-32-byte-random-hex-string
+
+# The owner role's connection string for the step-06 dev branch. Used by
+# db/migrate.ts, db/seed.ts and db/set-app-role-password.ts, never by the
+# Worker.
+DATABASE_URL=postgresql://neondb_owner:password@host/neondb?sslmode=require
+
+# The connector role's password (stockroom_app), set with
+# `npm run set-role-password`. It is part of the Hyperdrive connection string
+# below and of the Hyperdrive config's origin URL.
+APP_DB_PASSWORD=replace-with-a-strong-random-password
+
+# What `cf dev` connects to: the step-06 dev branch as the connector role, so
+# local runs exercise row-level security exactly like production. The password
+# must be the connector role's real password, because a local Hyperdrive
+# binding connects to Postgres directly with this string.
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://stockroom_app:password@host/neondb?sslmode=require

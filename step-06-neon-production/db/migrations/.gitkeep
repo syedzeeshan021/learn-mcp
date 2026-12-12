@@ -1,0 +1,3 @@
+# Numbered SQL migrations live here: 0001_name.sql, 0002_name.sql, ...
+# `npm run migrate` applies each file once, in order, and records it in the
+# schema_migrations table. Never edit a file that has already run.
