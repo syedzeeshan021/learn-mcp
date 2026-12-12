@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+# Generate a secret with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+BETTER_AUTH_SECRET=replace-with-a-32-byte-random-hex-string
+
+# The Neon Postgres connection string (the step-05 dev branch).
+# In production it is a Worker secret: cf workers secrets update DATABASE_URL
+DATABASE_URL=postgresql://user:password@host/db?sslmode=require
