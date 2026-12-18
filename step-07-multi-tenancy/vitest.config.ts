@@ -1,0 +1,54 @@
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
+import { defineConfig } from "vitest/config";
+import { localHyperdriveConnectionString, readDevVars } from "./dev-vars.ts";
+
+// The Workers pool starts every binding declared in cloudflare.config.ts, and
+// a Hyperdrive binding needs a local connection string. `cf dev` and this
+// runner both read .dev.vars through dev-vars.ts. Values already set in the
+// environment win.
+for (const [key, value] of Object.entries(readDevVars())) {
+  if (process.env[key] === undefined) {
+    process.env[key] = value;
+  }
+}
+
+/**
+ * A local Hyperdrive string counts as configured when it is a Postgres URL for
+ * a real host. Placeholders (`.dev.vars.example`, or the fail-closed enterprise
+ * stand-in) do not, so the tests that need that branch skip instead of failing
+ * to connect.
+ */
+function isConfiguredBranch(value: string | undefined): boolean {
+  const url = value ?? "";
+  return (
+    url.startsWith("postgres") &&
+    !url.includes("@host/") &&
+    !url.toLowerCase().includes("paste-") &&
+    !url.toLowerCase().includes("not-created")
+  );
+}
+
+const hasDevBranch = isConfiguredBranch(localHyperdriveConnectionString());
+const hasEnterpriseBranch = isConfiguredBranch(
+  localHyperdriveConnectionString("HYPERDRIVE_ENTERPRISE"),
+);
+
+export default defineConfig({
+  plugins: [
+    // Runs the tests inside the Workers runtime, using this step's
+    // cloudflare.config.ts so the test Worker matches the deployed one.
+    cloudflareTest({
+      config: true,
+    }),
+  ],
+  // The database tests talk to a remote Neon branch through Hyperdrive. The
+  // default 5 seconds is shorter than a cold branch's first round trip.
+  test: {
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
+  },
+  define: {
+    __HAS_DEV_BRANCH__: JSON.stringify(hasDevBranch),
+    __HAS_ENTERPRISE_BRANCH__: JSON.stringify(hasEnterpriseBranch),
+  },
+});

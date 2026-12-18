@@ -1,0 +1,42 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+# Generate a secret with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+BETTER_AUTH_SECRET=replace-with-a-32-byte-random-hex-string
+
+# The production branch's owner connection. Pass it as the argument when you
+# apply migrations to production; no local script uses it by default.
+DATABASE_URL=postgresql://neondb_owner:password@host/neondb?sslmode=require
+
+# The development branch's owner connection. `npm run migrate`, `npm run seed`
+# and db/anomalies.ts use this one, so local work never writes to production
+# by habit. `npm run set-role-password` sets the connector role's password on
+# both dev branches by default, using this URL and ENTERPRISE_DEV_DATABASE_URL.
+DEV_DATABASE_URL=postgresql://neondb_owner:password@host/neondb?sslmode=require
+
+# The enterprise tier's own Neon database. Create a production branch and a
+# development branch for it in Neon, then paste their owner connections here.
+# `npm run migrate:all` applies every migration to the dev pair; add
+# `-- --production` for these two production databases.
+ENTERPRISE_DATABASE_URL=postgresql://neondb_owner:password@host/neondb?sslmode=require
+ENTERPRISE_DEV_DATABASE_URL=postgresql://neondb_owner:password@host/neondb?sslmode=require
+
+# The connector role's password (stockroom_app), set with
+# `npm run set-role-password`. It is part of the Hyperdrive connection string
+# below and of the Hyperdrive config's origin URL.
+APP_DB_PASSWORD=replace-with-a-strong-random-password
+
+# What `cf dev` connects to: the step-07 dev branch as the connector role, so
+# local runs exercise row-level security exactly like production. The password
+# must be the connector role's real password, because a local Hyperdrive
+# binding connects to Postgres directly with this string.
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://stockroom_app:password@host/neondb?sslmode=require
+
+# The same, for the enterprise tier's development database. The router sends a
+# company whose tenants row names HYPERDRIVE_ENTERPRISE here. A placeholder
+# host is fine until the branch exists; the enterprise tests then skip.
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE=postgresql://stockroom_app:password@host/neondb?sslmode=require
+
+# Comma-separated origins of the identity providers companies may link on
+# /sso. Better Auth fetches discovery, token and key documents only from an
+# origin listed here. Example: https://acme.okta.com,https://login.microsoftonline.com
+# Empty means no company can link a provider yet.
+SSO_TRUSTED_ORIGINS=
