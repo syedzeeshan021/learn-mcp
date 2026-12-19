@@ -1,0 +1,157 @@
+import type { Client } from "pg";
+
+/**
+ * Create one order and its lines, or nothing at all.
+ *
+ * Validation happens first and inside the same transaction as the writes:
+ * an unknown customer or product stops the whole thing with a message the
+ * model can act on, and the transaction rolls back so no half order exists.
+ *
+ * unit_price is copied from products.list_price at the moment of the sale
+ * (the step 5 design): a later catalog price change must not rewrite what the
+ * customer was charged.
+ */
+
+/** A problem with what the caller asked for, not with the database. */
+export class OrderValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "OrderValidationError";
+  }
+}
+
+export type NewOrderItem = {
+  productName: string;
+  quantity: number;
+};
+
+export type CreatedOrder = {
+  orderId: string;
+  orderDate: string;
+  customer: string;
+  lines: Array<{
+    product: string;
+    quantity: number;
+    unitPrice: number;
+    lineTotal: number;
+  }>;
+  total: number;
+};
+
+/** An order id that cannot collide with the spreadsheet's ORD- ids. */
+function newOrderId(orderDate: string): string {
+  const day = orderDate.replaceAll("-", "");
+  return `WEB-${day}-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+// Exported so test/query-audit.test.ts can check that each one names the
+// company. Row-level security would hide a missing filter, so only a check of
+// the SQL itself catches it.
+export const FIND_CUSTOMER =
+  "SELECT customer_id, name FROM customers WHERE org_id = $1 AND email = $2";
+
+export const FIND_PRODUCT =
+  "SELECT product_id, name, list_price::float8 AS list_price FROM products WHERE org_id = $1 AND name = $2";
+
+export const INSERT_ORDER =
+  "INSERT INTO orders (org_id, order_id, order_date, customer_id) VALUES ($1, $2, $3, $4)";
+
+export const INSERT_ORDER_ITEM =
+  `INSERT INTO order_items (org_id, order_id, product_id, quantity, unit_price)
+   VALUES ($1, $2, $3, $4, $5)`;
+
+export async function createOrder(
+  client: Client,
+  orgId: string,
+  input: {
+    customerEmail: string;
+    orderDate: string;
+    items: NewOrderItem[];
+  },
+): Promise<CreatedOrder> {
+  const customer = await client.query<{ customer_id: string; name: string }>(
+    FIND_CUSTOMER,
+    [orgId, input.customerEmail],
+  );
+  const foundCustomer = customer.rows[0];
+  if (!foundCustomer) {
+    // Same text whether the email is nowhere or belongs to another company:
+    // the query is already scoped, and the message must not tell them apart.
+    throw new OrderValidationError(
+      "No customer with that email in your company. Use the exact email from the customer record.",
+    );
+  }
+
+  // Resolve every product before writing anything, so the error names the
+  // first bad one instead of a foreign-key failure.
+  const resolved: Array<{
+    productId: string;
+    name: string;
+    quantity: number;
+    unitPrice: number;
+  }> = [];
+  const seen = new Set<string>();
+
+  for (const item of input.items) {
+    const product = await client.query<{
+      product_id: string;
+      name: string;
+      list_price: number;
+    }>(FIND_PRODUCT, [orgId, item.productName]);
+    const found = product.rows[0];
+    if (!found) {
+      // Same text for a missing name and for another company's product.
+      throw new OrderValidationError(
+        "No product with that name in your company. Names are exact and case-sensitive; answer_business_question with top_products lists real ones.",
+      );
+    }
+    if (seen.has(found.product_id)) {
+      throw new OrderValidationError(
+        `"${found.name}" appears more than once. Give each product one line with the combined quantity.`,
+      );
+    }
+    seen.add(found.product_id);
+    resolved.push({
+      productId: found.product_id,
+      name: found.name,
+      quantity: item.quantity,
+      unitPrice: found.list_price,
+    });
+  }
+
+  const orderId = newOrderId(input.orderDate);
+
+  await client.query(INSERT_ORDER, [
+    orgId,
+    orderId,
+    input.orderDate,
+    foundCustomer.customer_id,
+  ]);
+
+  for (const line of resolved) {
+    // The price copied here is the price just read from the catalog, in this
+    // same transaction.
+    await client.query(INSERT_ORDER_ITEM, [
+      orgId,
+      orderId,
+      line.productId,
+      line.quantity,
+      line.unitPrice,
+    ]);
+  }
+
+  const lines = resolved.map((line) => ({
+    product: line.name,
+    quantity: line.quantity,
+    unitPrice: line.unitPrice,
+    lineTotal: Math.round(line.quantity * line.unitPrice * 100) / 100,
+  }));
+
+  return {
+    orderId,
+    orderDate: input.orderDate,
+    customer: foundCustomer.name,
+    lines,
+    total: Math.round(lines.reduce((sum, line) => sum + line.lineTotal, 0) * 100) / 100,
+  };
+}

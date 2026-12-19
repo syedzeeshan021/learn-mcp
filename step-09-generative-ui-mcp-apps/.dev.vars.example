@@ -1,0 +1,65 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+# Generate a secret with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+BETTER_AUTH_SECRET=replace-with-a-32-byte-random-hex-string
+
+# The production branch's owner connection. Pass it as the argument when you
+# apply migrations to production; no local script uses it by default.
+DATABASE_URL=postgresql://neondb_owner:password@host/neondb?sslmode=require
+
+# The development branch's owner connection. `npm run migrate`, `npm run seed`
+# and db/anomalies.ts use this one, so local work never writes to production
+# by habit. `npm run set-role-password` sets the connector role's password on
+# both dev branches by default, using this URL and ENTERPRISE_DEV_DATABASE_URL.
+DEV_DATABASE_URL=postgresql://neondb_owner:password@host/neondb?sslmode=require
+
+# The enterprise tier's own Neon database. Create a production branch and a
+# development branch for it in Neon, then paste their owner connections here.
+# `npm run migrate:all` applies every migration to the dev pair; add
+# `-- --production` for these two production databases.
+ENTERPRISE_DATABASE_URL=postgresql://neondb_owner:password@host/neondb?sslmode=require
+ENTERPRISE_DEV_DATABASE_URL=postgresql://neondb_owner:password@host/neondb?sslmode=require
+
+# The connector role's password (stockroom_app), set with
+# `npm run set-role-password`. It is part of the Hyperdrive connection string
+# below and of the Hyperdrive config's origin URL.
+APP_DB_PASSWORD=replace-with-a-strong-random-password
+
+# What `cf dev` connects to: the step-09 dev branch as the connector role, so
+# local runs exercise row-level security exactly like production. The password
+# must be the connector role's real password, because a local Hyperdrive
+# binding connects to Postgres directly with this string.
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://stockroom_app:password@host/neondb?sslmode=require
+
+# The same, for the enterprise tier's development database. The router sends a
+# company whose tenants row names HYPERDRIVE_ENTERPRISE here. A placeholder
+# host is fine until the branch exists; the enterprise tests then skip.
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE=postgresql://stockroom_app:password@host/neondb?sslmode=require
+
+# Comma-separated origins of the identity providers companies may link on
+# /sso. Better Auth fetches discovery, token and key documents only from an
+# origin listed here. Example: https://acme.okta.com,https://login.microsoftonline.com
+# Empty means no company can link a provider yet.
+SSO_TRUSTED_ORIGINS=
+
+# The account that owns this step's Worker. `npm run embed` uses it with the
+# token below to call Workers AI over the REST API, because that script runs in
+# Node rather than inside the Worker. Find it with `cf whoami` or in the
+# Cloudflare dashboard.
+CLOUDFLARE_ACCOUNT_ID=replace-with-your-cloudflare-account-id
+
+# A token with Workers AI Read permission, used only by `npm run embed`.
+# Keep it here (git-ignored) and do not name it CLOUDFLARE_API_TOKEN: `cf` reads
+# that name from the environment or a .env file and would then use this token
+# for deploys too.
+WORKERS_AI_API_TOKEN=replace-with-a-workers-ai-read-token
+
+# The two companies whose policies `npm run embed` loads. Northwind's rows go
+# to the shared database and Globex's to the enterprise database. Use company
+# ids from this step's D1 organization table; the defaults are the seeded demo
+# companies, enough to test the database layer before you sign in.
+NORTHWIND_ORG_ID=00000000-0000-0000-0000-000000000001
+GLOBEX_ORG_ID=00000000-0000-0000-0000-000000000002
+
+# Leave unset to use Workers AI. Set to test only to seed an offline database
+# with the deterministic embedder (CI and unit tests do this automatically).
+# EMBEDDER=test

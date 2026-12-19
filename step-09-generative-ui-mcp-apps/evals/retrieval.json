@@ -1,0 +1,100 @@
+{
+  "companies": [
+    {
+      "id": "northwind-traders",
+      "label": "Northwind Traders",
+      "policyFile": "policies/northwind-traders.md",
+      "questions": [
+        {
+          "question": "What discount can a standard customer receive on a first order?",
+          "expected": {
+            "document": "Northwind Traders Sales Policy",
+            "line": 4
+          }
+        },
+        {
+          "question": "When is written approval from a sales manager required for a discount?",
+          "expected": {
+            "document": "Northwind Traders Sales Policy",
+            "line": 5
+          }
+        },
+        {
+          "question": "Can a discount be combined with promotional pricing or clearance items?",
+          "expected": {
+            "document": "Northwind Traders Sales Policy",
+            "line": 6
+          }
+        },
+        {
+          "question": "What restocking fee applies to opened products that are faulty?",
+          "expected": {
+            "document": "Northwind Traders Sales Policy",
+            "line": 11
+          }
+        },
+        {
+          "question": "How many days do unopened products have to be returned for a full refund?",
+          "expected": {
+            "document": "Northwind Traders Sales Policy",
+            "line": 10
+          }
+        },
+        {
+          "question": "What is the capital of France?",
+          "expected": "abstain"
+        }
+      ]
+    },
+    {
+      "id": "globex-retail",
+      "label": "Globex Retail",
+      "policyFile": "policies/globex-retail.md",
+      "questions": [
+        {
+          "question": "What discount can a standard customer receive on a first order?",
+          "expected": {
+            "document": "Globex Retail Sales Policy",
+            "line": 4
+          }
+        },
+        {
+          "question": "Whose written approval does a discount above 5 percent require?",
+          "expected": {
+            "document": "Globex Retail Sales Policy",
+            "line": 5
+          }
+        },
+        {
+          "question": "Can custom items be returned?",
+          "expected": {
+            "document": "Globex Retail Sales Policy",
+            "line": 12
+          }
+        },
+        {
+          "question": "What late fee is charged to accounts 30 days overdue?",
+          "expected": {
+            "document": "Globex Retail Sales Policy",
+            "line": 18
+          }
+        },
+        {
+          "question": "Within how many hours must damaged deliveries be reported with photos?",
+          "expected": {
+            "document": "Globex Retail Sales Policy",
+            "line": 13
+          }
+        },
+        {
+          "question": "How do I bake a chocolate cake?",
+          "expected": "abstain"
+        }
+      ]
+    }
+  ],
+  "minimums": {
+    "foundInTopThree": 10,
+    "correctAbstentions": 2
+  }
+}
