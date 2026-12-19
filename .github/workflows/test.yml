@@ -1,0 +1,42 @@
+name: Step 08 tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: Retrieval question set and tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-08-semantic-search-pgvector
+    env:
+      # Tests and CI use the deterministic test embedder: no network, no
+      # token and no Cloudflare login.
+      EMBEDDER: test
+      # Placeholder local Hyperdrive strings keep cloudflare.config.ts valid
+      # for the Workers test runner while remote bindings stay off. The "@host/"
+      # placeholder makes vitest.config.ts skip the tests that need a real
+      # Neon branch.
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgresql://stockroom_app:placeholder@host/neondb?sslmode=require
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE: postgresql://stockroom_app:placeholder@host/neondb?sslmode=require
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-08-semantic-search-pgvector/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Retrieval question set (test embedder)
+        # Fails if found-in-top-three drops below 10 or correct abstentions
+        # drops below 2 (evals/retrieval.json).
+        run: npx vitest run test/retrieval.test.ts
+
+      - name: Full test suite
+        run: npm test
