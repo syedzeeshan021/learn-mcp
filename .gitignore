@@ -25,3 +25,7 @@ coverage/
 # Hyperdrive request with a database password (docs/cloudflare-cli-with-your-agent.md)
 hyperdrive.json
 hyperdrive-enterprise.json
+
+# Python caches from the bootcamp skills
+__pycache__/
+*.pyc
