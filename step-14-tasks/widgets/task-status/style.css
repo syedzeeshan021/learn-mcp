@@ -1,0 +1,244 @@
+:root {
+	color-scheme: light dark;
+	--ink: var(--color-text-primary, light-dark(#0f1111, #f3f4f6));
+	--muted: var(--color-text-secondary, light-dark(#5a6270, #a7afbd));
+	--line: var(--color-border-default, light-dark(#e3e6ea, #343a46));
+	--panel: var(--color-background-secondary, light-dark(#f4f6f8, #222731));
+	--track: var(--color-background-tertiary, light-dark(#e7ebf0, #2e3542));
+	--accent: var(--color-text-info, light-dark(#0b5fff, #7aa7ff));
+	--success: var(--color-text-success, light-dark(#12715b, #5fd3ae));
+	--warning: var(--color-text-warning, light-dark(#8a5300, #f0b35a));
+	--danger: var(--color-text-danger, light-dark(#b42318, #ff8a80));
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	background: transparent;
+	color: var(--ink);
+	font: 14px/1.4 var(--font-sans, system-ui, sans-serif);
+}
+
+.widget {
+	padding: 12px 14px;
+}
+
+.widget-header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 4px;
+}
+
+.widget h1 {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.widget h2 {
+	margin: 0;
+	font-size: 0.95rem;
+	font-weight: 600;
+}
+
+.widget h3 {
+	margin: 0 0 6px;
+	color: var(--muted);
+	font-size: 0.78rem;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+}
+
+.badge {
+	padding: 2px 8px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	font-size: 0.78rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.badge.success {
+	color: var(--success);
+	border-color: currentColor;
+}
+
+.badge.warning {
+	color: var(--warning);
+	border-color: currentColor;
+}
+
+.badge.danger {
+	color: var(--danger);
+	border-color: currentColor;
+}
+
+.task-id {
+	margin: 0 0 10px;
+	color: var(--muted);
+	font-family: var(
+		--font-mono,
+		ui-monospace,
+		SFMono-Regular,
+		Menlo,
+		monospace
+	);
+	font-size: 0.78rem;
+}
+
+.progress {
+	height: 8px;
+	overflow: hidden;
+	background: var(--track);
+	border-radius: 999px;
+}
+
+.progress-bar {
+	height: 100%;
+	background: var(--accent);
+	border-radius: inherit;
+	transition: width 300ms ease;
+}
+
+.progress.danger .progress-bar {
+	background: var(--danger);
+}
+
+.progress.success .progress-bar {
+	background: var(--success);
+}
+
+.current-step {
+	margin: 8px 0 0;
+	color: var(--muted);
+	font-size: 0.85rem;
+}
+
+.note {
+	margin: 10px 0 0;
+	padding: 8px 10px;
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: var(--border-radius-md, 8px);
+	font-size: 0.86rem;
+}
+
+.note.error {
+	color: var(--danger);
+	border-color: currentColor;
+}
+
+.report {
+	margin-top: 14px;
+	padding-top: 12px;
+	border-top: 1px solid var(--line);
+}
+
+.report-header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 10px;
+}
+
+.report-header span {
+	color: var(--muted);
+	font-size: 0.85rem;
+}
+
+.totals {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+	margin: 0 0 12px;
+}
+
+.totals div {
+	padding: 8px 10px;
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: var(--border-radius-md, 8px);
+}
+
+.totals dt {
+	color: var(--muted);
+	font-size: 0.75rem;
+}
+
+.totals dd {
+	margin: 2px 0 0;
+	font-size: 1rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+}
+
+table {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+	padding: 5px 6px;
+	text-align: left;
+	border-bottom: 1px solid var(--line);
+}
+
+th {
+	color: var(--muted);
+	font-size: 0.78rem;
+	font-weight: 600;
+}
+
+td {
+	font-size: 0.84rem;
+}
+
+tr:last-child td {
+	border-bottom: none;
+}
+
+.num {
+	text-align: right;
+	white-space: nowrap;
+}
+
+details {
+	margin-top: 12px;
+}
+
+summary {
+	cursor: pointer;
+	color: var(--muted);
+	font-size: 0.82rem;
+	font-weight: 600;
+}
+
+details table {
+	margin-top: 6px;
+}
+
+.status {
+	margin: 0;
+	padding: 12px 14px;
+	color: var(--muted);
+}
+
+.status.error {
+	color: var(--danger);
+}
