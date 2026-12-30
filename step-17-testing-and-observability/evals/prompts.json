@@ -1,0 +1,444 @@
+{
+  "version": 1,
+  "updated": "2026-12-30",
+  "description": "Thirty realistic Stockroom sales prompts with the expected tool, arguments and MCP Apps widget. connector: true marks the short read-only subset run through the Claude API MCP connector; all write and destructive tools are kept out of that part.",
+  "prompts": [
+    {
+      "number": 1,
+      "id": "orders-acme-january",
+      "persona": "Sales staff",
+      "prompt": "Show me all orders from Acme Retail in January 2026.",
+      "expected": {
+        "tool": "list_orders",
+        "arguments": {
+          "customer": "Acme Retail",
+          "from": "2026-01-01",
+          "to": "2026-01-31"
+        },
+        "widget": "ui://widgets/orders-table.html"
+      },
+      "connector": true
+    },
+    {
+      "number": 2,
+      "id": "order-form-prefill",
+      "persona": "Sales staff",
+      "prompt": "Open a new order form for customer buyer@acme.example.com with 1 x product \"Desk Lamp\" dated 2026-02-10.",
+      "expected": {
+        "tool": "open_order_form",
+        "arguments": {
+          "customer_email": "buyer@acme.example.com",
+          "order_date": "2026-02-10",
+          "items": [
+            {
+              "product_name": "Desk Lamp",
+              "quantity": 1
+            }
+          ]
+        },
+        "widget": "ui://widgets/order-form.html"
+      },
+      "connector": false
+    },
+    {
+      "number": 3,
+      "id": "create-order-explicit",
+      "persona": "Sales staff",
+      "prompt": "Create an order for maya@northwind.example.com dated 2026-12-30 with 3 x product \"Desk Lamp\" and 2 x product \"Ergonomic Chair\".",
+      "expected": {
+        "tool": "create_order",
+        "arguments": {
+          "customer_email": "maya@northwind.example.com",
+          "order_date": "2026-12-30",
+          "items": [
+            {
+              "product_name": "Desk Lamp",
+              "quantity": 3
+            },
+            {
+              "product_name": "Ergonomic Chair",
+              "quantity": 2
+            }
+          ]
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 4,
+      "id": "draft-add-lines",
+      "persona": "Sales staff",
+      "prompt": "Add 2 x product \"Desk Lamp\" to my draft order for maya@northwind.example.com.",
+      "expected": {
+        "tool": "add_to_draft",
+        "arguments": {
+          "customer_email": "maya@northwind.example.com",
+          "items": [
+            {
+              "product_name": "Desk Lamp",
+              "quantity": 2
+            }
+          ]
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 5,
+      "id": "draft-view",
+      "persona": "Sales staff",
+      "prompt": "What is in my draft order right now?",
+      "expected": {
+        "tool": "view_draft",
+        "arguments": {},
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 6,
+      "id": "draft-clear",
+      "persona": "Sales staff",
+      "prompt": "Clear my draft order.",
+      "expected": {
+        "tool": "clear_draft",
+        "arguments": {},
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 7,
+      "id": "draft-submit",
+      "persona": "Sales staff",
+      "prompt": "Submit my draft order now.",
+      "expected": {
+        "tool": "submit_draft",
+        "arguments": {},
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 8,
+      "id": "bulk-import-csv",
+      "persona": "Sales manager",
+      "prompt": "Import these orders from this CSV:\n\n```csv\ncustomer_email,order_date,product_name,quantity\nmaya@northwind.example.com,2026-02-01,Desk Lamp,1\nsam@acme.example.com,2026-02-02,Ergonomic Chair,2\n```",
+      "expected": {
+        "tool": "bulk_import_orders",
+        "arguments": {
+          "csv": "customer_email,order_date,product_name,quantity\nmaya@northwind.example.com,2026-02-01,Desk Lamp,1\nsam@acme.example.com,2026-02-02,Ergonomic Chair,2"
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 9,
+      "id": "import-status-check",
+      "persona": "Sales manager",
+      "prompt": "Has import 550e8400-e29b-41d4-a716-446655440000 finished?",
+      "expected": {
+        "tool": "get_import_status",
+        "arguments": {
+          "import_id": "550e8400-e29b-41d4-a716-446655440000"
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 10,
+      "id": "sales-report-task",
+      "persona": "Sales manager",
+      "prompt": "Generate our 2026 year-end sales report as a task.",
+      "expected": {
+        "tool": "generate_sales_report",
+        "arguments": {
+          "year": 2026
+        },
+        "widget": "ui://widgets/task-status.html"
+      },
+      "connector": false
+    },
+    {
+      "number": 11,
+      "id": "sales-report-background-start",
+      "persona": "Sales manager",
+      "prompt": "Start a normal background run (not a task) of the 2025 year-end sales report.",
+      "expected": {
+        "tool": "start_sales_report",
+        "arguments": {
+          "year": 2025
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 12,
+      "id": "report-status-check",
+      "persona": "Sales manager",
+      "prompt": "What is the status of sales report run 550e8400-e29b-41d4-a716-446655440001?",
+      "expected": {
+        "tool": "get_report_status",
+        "arguments": {
+          "run_id": "550e8400-e29b-41d4-a716-446655440001"
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 13,
+      "id": "report-approve-publish",
+      "persona": "Sales manager",
+      "prompt": "Approve report run 550e8400-e29b-41d4-a716-446655440002 so it can be published.",
+      "expected": {
+        "tool": "approve_report",
+        "arguments": {
+          "run_id": "550e8400-e29b-41d4-a716-446655440002"
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 14,
+      "id": "sales-chart-top-customers",
+      "persona": "Sales manager",
+      "prompt": "Show me our top 5 customers by revenue as a chart.",
+      "expected": {
+        "tool": "get_sales_summary",
+        "arguments": {
+          "groupBy": "customer",
+          "limit": 5
+        },
+        "widget": "ui://widgets/sales-chart.html"
+      },
+      "connector": true
+    },
+    {
+      "number": 15,
+      "id": "sales-chart-monthly",
+      "persona": "Sales manager",
+      "prompt": "Chart our monthly sales revenue for the company.",
+      "expected": {
+        "tool": "get_sales_summary",
+        "arguments": {
+          "groupBy": "month"
+        },
+        "widget": "ui://widgets/sales-chart.html"
+      },
+      "connector": false
+    },
+    {
+      "number": 16,
+      "id": "business-question-average-order",
+      "persona": "Sales manager",
+      "prompt": "What was our average order value?",
+      "expected": {
+        "tool": "answer_business_question",
+        "arguments": {
+          "question": "average_order_value"
+        },
+        "widget": null
+      },
+      "connector": true
+    },
+    {
+      "number": 17,
+      "id": "compare-designs-monthly-revenue",
+      "persona": "Sales manager",
+      "prompt": "Why does the flat spreadsheet disagree with the normalized tables on monthly revenue? Compare them for me.",
+      "expected": {
+        "tool": "compare_designs",
+        "arguments": {
+          "question": "monthly_revenue"
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 18,
+      "id": "describe-sales-schema",
+      "persona": "Sales staff",
+      "prompt": "What tables and columns are in our sales database?",
+      "expected": {
+        "tool": "describe_schema",
+        "arguments": {},
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 19,
+      "id": "policy-search-restocking-fee",
+      "persona": "Sales staff",
+      "prompt": "Search our sales policy for: \"What restocking fee applies to opened products that are faulty?\"",
+      "expected": {
+        "tool": "search_sales_policy",
+        "arguments": {
+          "question": "What restocking fee applies to opened products that are faulty?"
+        },
+        "widget": null
+      },
+      "connector": true
+    },
+    {
+      "number": 20,
+      "id": "product-search-tea-gift",
+      "persona": "Sales staff",
+      "prompt": "Find products matching this description: \"a gift for someone who likes tea\".",
+      "expected": {
+        "tool": "find_products",
+        "arguments": {
+          "query": "a gift for someone who likes tea"
+        },
+        "widget": null
+      },
+      "connector": true
+    },
+    {
+      "number": 21,
+      "id": "policy-document-add-returns",
+      "persona": "Sales manager",
+      "prompt": "Add or replace the policy document returns-2026.md with:\n\n```\n# Returns Policy 2026\n1. Unopened products may be returned within 30 days for a full refund.\n2. Opened faulty products incur a 10% restocking fee.\n```",
+      "expected": {
+        "tool": "add_policy_document",
+        "arguments": {
+          "file": "returns-2026.md",
+          "content": "# Returns Policy 2026\n1. Unopened products may be returned within 30 days for a full refund.\n2. Opened faulty products incur a 10% restocking fee."
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 22,
+      "id": "company-settings-read",
+      "persona": "Sales staff",
+      "prompt": "What currency do we use and what is our low-sales alert threshold?",
+      "expected": {
+        "tool": "get_company_settings",
+        "arguments": {},
+        "widget": null
+      },
+      "connector": true
+    },
+    {
+      "number": 23,
+      "id": "company-settings-update",
+      "persona": "Sales manager",
+      "prompt": "Change our currency to CAD and set the low-sales alert threshold to 15000.",
+      "expected": {
+        "tool": "update_company_settings",
+        "arguments": {
+          "currency": "CAD",
+          "sales_threshold": 15000
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 24,
+      "id": "company-playbook-update-terms",
+      "persona": "Sales manager",
+      "prompt": "Set our playbook's product terms to: Net 30, free delivery on orders over 500",
+      "expected": {
+        "tool": "update_company_playbook",
+        "arguments": {
+          "product_terms": "Net 30, free delivery on orders over 500"
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 25,
+      "id": "company-members-list",
+      "persona": "Sales manager",
+      "prompt": "Who is in our company and what are their roles?",
+      "expected": {
+        "tool": "list_company_members",
+        "arguments": {},
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 26,
+      "id": "my-companies-list",
+      "persona": "Sales staff",
+      "prompt": "Which companies do I belong to, and which one is this connection using?",
+      "expected": {
+        "tool": "list_my_companies",
+        "arguments": {},
+        "widget": null
+      },
+      "connector": true
+    },
+    {
+      "number": 27,
+      "id": "invite-member-sam",
+      "persona": "Sales manager",
+      "prompt": "Invite sam@acme.example.com to our company as a member.",
+      "expected": {
+        "tool": "invite_member",
+        "arguments": {
+          "email": "sam@acme.example.com",
+          "role": "member"
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 28,
+      "id": "remove-member-sam",
+      "persona": "Sales manager",
+      "prompt": "Remove sam@acme.example.com from our company.",
+      "expected": {
+        "tool": "remove_member",
+        "arguments": {
+          "email": "sam@acme.example.com"
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "number": 29,
+      "id": "recent-order-events",
+      "persona": "Sales staff",
+      "prompt": "Show me the 10 most recent order events in our company.",
+      "expected": {
+        "tool": "list_recent_events",
+        "arguments": {
+          "event_name": "order.created",
+          "limit": 10
+        },
+        "widget": null
+      },
+      "connector": true
+    },
+    {
+      "number": 30,
+      "id": "business-question-top-products",
+      "persona": "Sales manager",
+      "prompt": "Which products brought in the most revenue? Give me the plain numbers, not a chart.",
+      "expected": {
+        "tool": "answer_business_question",
+        "arguments": {
+          "question": "top_products"
+        },
+        "widget": null
+      },
+      "connector": false
+    }
+  ]
+}

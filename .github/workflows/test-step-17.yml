@@ -1,0 +1,47 @@
+name: Step 17 tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: Tests and architecture check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    env:
+      # Tests and CI use the deterministic test embedder: no network, no
+      # token and no Cloudflare login.
+      EMBEDDER: test
+      # Placeholder local Hyperdrive strings keep cloudflare.config.ts valid
+      # for the Workers test runner while remote bindings stay off. The "@host/"
+      # placeholder makes vitest.config.ts skip the tests that need a real
+      # Neon branch, so CI needs no database credentials.
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgresql://stockroom_app:placeholder@host/neondb?sslmode=require
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE: postgresql://stockroom_app:placeholder@host/neondb?sslmode=require
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Architecture check
+        # Fails any change that crosses a boundary in ARCHITECTURE.md, and
+        # fails if a folder or search it relies on is missing.
+        run: bash scripts/check-architecture.sh
+
+      - name: Full test suite
+        # Vitest runs inside the Workers runtime through this step's
+        # cloudflare.config.ts. The database-backed suites skip on the
+        # placeholder connection strings above; the cross-tenant suite over
+        # D1-backed /mcp still runs, so tenant isolation is checked on every
+        # push.
+        run: npm test
