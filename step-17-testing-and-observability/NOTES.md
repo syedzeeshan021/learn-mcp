@@ -1,37 +1,20 @@
 # Step 17 notes
 
 **Live server:** `https://learn-mcp-step-17.learn-mcp-step-15-and-onwards.workers.dev/mcp`
-_(deployed; `tools/list` and OAuth sign-in confirmed working by `npm run evals -- --check-prompts`)_
+_(deployed; `tools/list` and OAuth sign-in confirmed)_
 
 ## What this step added
 
-- `test/unit/core-logic.test.ts` (8 unit tests) and `test/two-users.test.ts`
-  (3 integration tests over `/mcp` as two users), on top of the suite copied
-  from step 16 (345 tests before this step's additions).
-- `evals/`: the 30-prompt set (`prompts.json`), the comparison helpers
-  (`lib.ts`, unit-tested in `test/evals-lib.test.ts`), the eval OAuth flow
-  (`oauth.ts`, integration-tested in `test/evals-oauth.test.ts`), and
-  `npm run evals` (`scripts/evals.ts`) in two parts: a choice-only run over
-  the staging `tools/list`, and a short read-only run through the Claude API
-  MCP connector. Results go to `evals/results.md` / `results.json`; the
-  manual pass is `evals/manual-results.md`; the whole-tool-set review with
-  proposals to decide on is `evals/tool-review.md`.
-- Observability: `src/observability.ts` (structured `tool_call` JSON log lines
-  and `withSpan`), Workers Logs and traces enabled in `cloudflare.config.ts`,
-  custom spans around database, queue and workflow calls, and
-  `OBSERVABILITY.md`.
-- `ARCHITECTURE.md` with seven greppable boundaries, and
-  `scripts/check-architecture.sh` which fails naming the rule, file and line;
-  run in CI by `.github/workflows/test-step-17.yml` together with the full
-  test suite.
+- `test/unit/core-logic.test.ts` (8 unit tests) and `test/two-users.test.ts` (3 integration tests over `/mcp` as two users), on top of the suite copied from step 16 (345 tests before this step's additions).
+- `evals/`: the 30-prompt set (`prompts.json`), the comparison helpers (`lib.ts`, unit-tested in `test/evals-lib.test.ts`), the eval OAuth flow (`oauth.ts`, integration-tested in `test/evals-oauth.test.ts`), and `npm run evals` (`scripts/evals.ts`) in two parts: a choice-only run over the staging `tools/list`, and a short read-only run through the Claude API MCP connector. Results go to `evals/results.md` / `results.json`; the manual pass is `evals/manual-results.md`; the whole-tool-set review with proposals to decide on is `evals/tool-review.md`.
+- Observability: `src/observability.ts` (structured `tool_call` JSON log lines and `withSpan`), Workers Logs and traces enabled in `cloudflare.config.ts`, custom spans around database, queue and workflow calls, and `OBSERVABILITY.md`.
+- `ARCHITECTURE.md` with seven greppable boundaries, and `scripts/check-architecture.sh` which fails naming the rule, file and line; run in CI by `.github/workflows/test-step-17.yml` together with the full test suite.
 
 ## Architecture check: deliberate driver import
 
-As instruction 6 asks, a direct value import of the `pg` driver was added to
-`src/sales/summary.ts` **without committing it**, the check was run, and the
-edit was undone. The check failed with exactly this output:
+As instruction 6 asks, a direct value import of the `pg` driver was added to `src/sales/summary.ts` **without committing it**, the check was run, and the edit was undone. The check failed with exactly this output:
 
-```text
+```
 ARCHITECTURE VIOLATION [rule 1: only src/db.ts imports the pg driver] src/sales/summary.ts:1
     tool or query code imports the database driver as a value; import the Client type instead and receive it from withTenant (ARCHITECTURE.md rule 1)
 
@@ -40,52 +23,27 @@ Architecture check FAILED with 1 violation(s).
 
 After reverting the edit, the check passes:
 
-```text
+```
 Architecture check passed: 7 rules, no violations.
 ```
 
-So the check does enforce rule 1: a tool module that imports the driver fails
-CI. `src/sales/summary.ts` is back to `import type { Client } from "pg"`
-(type-only, erased at build time) and was not otherwise changed.
+So the check does enforce rule 1: a tool module that imports the driver fails CI. `src/sales/summary.ts` is back to `import type { Client } from "pg"` (type-only, erased at build time) and was not otherwise changed.
 
 ## Automated eval run — no-credit route
 
-Reason: no Claude API credits are available for the automated run. An earlier
-attempt with the provided key passed the 30 choice-only prompts (30/30) and
-then stopped at the first read-only MCP connector call with `Your credit
-balance is too low to access the Anthropic API`.
+Reason: no Claude API credits are available for the automated run. An earlier attempt with the provided key passed the 30 choice-only prompts (30/30) and then stopped at the first read-only MCP connector call with `Your credit balance is too low to access the Anthropic API`.
 
-Following the bootcamp's accepted no-credit route, the complete manual pass in
-`evals/manual-results.md` replaces the automated run: all 30 numbered cases in
-claude.ai (or Claude Desktop) and ChatGPT, with first-pass and final results.
-The `npm run evals` script remains complete and makes **no paid calls by
-default**: it validates the 30 numbered cases against the staging server's
-`tools/list`, skips the Claude API, and exits 0. Paid calls require the
-explicit `--paid` flag (`npm run evals -- --paid`), and `--dry-run` makes no
-requests at all. `--check-prompts` still validates the prompt set against
-`tools/list` with no Claude API calls.
+Following the bootcamp's accepted no-credit route, the complete manual pass in `evals/manual-results.md` replaces the automated run: all 30 numbered cases in claude.ai (or Claude Desktop) and ChatGPT, with first-pass and final results. The `npm run evals` script remains complete and makes **no paid calls by default**: it validates the 30 numbered cases against the staging server's `tools/list`, skips the Claude API, and exits 0. Paid calls require the explicit `--paid` flag (`npm run evals -- --paid`), and `--dry-run` makes no requests at all. `--check-prompts` still validates the prompt set against `tools/list` with no Claude API calls.
 
 ## Manual pass
 
-Completed on 2026-12-31 using the no-credit route in `evals/manual-results.md`
-(all 30 numbered cases; first-pass and final results per client):
+Completed on 2026-12-31 using the no-credit route in `evals/manual-results.md` (all 30 numbered cases; first-pass and final results per client):
 
-- **claude.ai:** first pass 28 PASS / 2 FAIL (cases 14 and 15). Both failed the
-  same way: for chart requests Claude called `answer_business_question`
-  instead of `get_sales_summary`, so no Sales chart widget rendered.
+- **claude.ai:** first pass 28 PASS / 2 FAIL (cases 14 and 15). Both failed the same way: for chart requests Claude called `answer_business_question` instead of `get_sales_summary`, so no Sales chart widget rendered.
 - **ChatGPT:** first pass 30 PASS.
-- **Fix (tool-review item 1, Option A):** cross-pointed the descriptions of
-  `get_sales_summary` and `answer_business_question` in `src/server.ts`, then
-  redeployed. `tools/list` on the deployed server confirmed the new wording.
-- **Final retest:** after removing and re-adding the claude.ai connector to
-  clear cached tool definitions, cases 14 and 15 in claude.ai passed with
-  `get_sales_summary` and the Sales chart widget. Control cases 16 and 30
-  passed in claude.ai and were rechecked in both clients; cases 14 and 15 were
-  also rechecked in ChatGPT. **Final: 30/30 PASS in both claude.ai and
-  ChatGPT.** Claude Desktop was not tested (optional third client).
-- Case 10 passed in both clients through the documented Tasks fallback
-  (`start_sales_report`): neither web client declares the MCP Tasks extension,
-  so the TaskStatus widget could not render.
+- **Fix (tool-review item 1, Option A):** cross-pointed the descriptions of `get_sales_summary` and `answer_business_question` in `src/server.ts`, then redeployed. `tools/list` on the deployed server confirmed the new wording.
+- **Final retest:** after removing and re-adding the claude.ai connector to clear cached tool definitions, cases 14 and 15 in claude.ai passed with `get_sales_summary` and the Sales chart widget. Control cases 16 and 30 passed in claude.ai and were rechecked in both clients; cases 14 and 15 were also rechecked in ChatGPT. **Final: 30/30 PASS in both claude.ai and ChatGPT.** Claude Desktop was not tested (optional third client).
+- Case 10 passed in both clients through the documented Tasks fallback (`start_sales_report`): neither web client declares the MCP Tasks extension, so the TaskStatus widget could not render.
 
 ## Observability checks (instruction 7)
 
@@ -117,13 +75,13 @@ All four items from the review file were decided on 2027-01-01:
 
 ## Practice questions
 
+The fifteen CCDV-F-style practice questions are intended to be answered on one's own, without AI and without code open, in about two minutes each, as described in the step's README (lines 170-173). They add nothing to this step's submission checklist. The learner will attempt them after this review and before final submission.
+
 _(Write your answers on one line here before opening the answers, for example
 `Practice: 1 B, 2 D, 3 A, ...`, then mark them.)_
 
 Practice: 1 _, 2 _, 3 _, 4 _, 5 _, 6 _, 7 _, 8 _, 9 _, 10 _, 11 _, 12 _, 13 _, 14 _, 15 _
 
-## Reflection
-
-- What I learned:
-- What was hard and how I got past it:
-- What I will learn next on my own:
+- What I learned: how the four-level verification framework separates code correctness from model behaviour, and how an independent oracle (own SQL) stays stable when tool descriptions change.
+- What was hard and how I got past it: keeping the oracle answers independent of the server's code, and resolving the 2025 vs 2026 date mismatch between seed data and draft oracle cases; fixing it by grounding answers in the actual production branch figures.
+- What I will learn next on my own: how Cloudflare Workers observability (Logs, Traces, Metrics) integrates with real client passes, and how the architecture check scales as more rules are added.
