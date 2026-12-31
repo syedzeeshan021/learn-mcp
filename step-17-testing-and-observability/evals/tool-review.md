@@ -49,7 +49,15 @@ monthly_revenue`… or `get_sales_summary` grouped by month, or `list_orders`).
   (`compare_designs`) depend on the fixed-question pair, and the plain-text
   path is what ChatGPT-style clients without widget support need.
 
-**Your decision:** ☐ A ☐ B ☐ C ☐ leave as is
+**Your decision:** ☑ A ☐ B ☐ C ☐ leave as is
+
+**Applied (2026-12-31):** Option A was chosen and deployed. The two
+descriptions now cross-point each other. After clearing the claude.ai
+connector cache, cases 14 and 15 passed in claude.ai with
+`get_sales_summary` and the Sales chart widget; controls 16 and 30 stayed on
+`answer_business_question`. ChatGPT chose correctly on all four cases before
+and after the change. See `manual-results.md` for first-pass and final
+observations.
 
 ### 2. Four ways to create an order
 
@@ -128,8 +136,21 @@ admin family is guarded by role checks described in-line. No change proposed.
 
 ## After the runs
 
-Fill this in once `npm run evals` and the manual pass have results:
+The paid automated run could not complete because the Anthropic account had no
+credit left; the complete manual pass replaces it (see `NOTES.md`). Results
+from the manual pass, both clients:
 
 | Prompt ID | Model chose | Expected | Confirms row # above? |
 | --- | --- | --- | --- |
-| | | | |
+| 14 (claude.ai, 1st) | `answer_business_question` (`best_customers`) | `get_sales_summary` (`customer`, limit 5) + Sales chart | Yes — row 1, chart-vs-plain overlap |
+| 15 (claude.ai, 1st) | `answer_business_question` (`monthly_revenue`) | `get_sales_summary` (`month`) + Sales chart | Yes — row 1, chart-vs-plain overlap |
+| 14–15 (claude.ai, final after Option A + connector refresh) | `get_sales_summary` | `get_sales_summary` | Yes — row 1 fix confirmed |
+| 14–15 (ChatGPT, first and final) | `get_sales_summary` | `get_sales_summary` | No failure; row 1 risk is Claude-specific |
+| 16, 30 (both clients, first and final) | `answer_business_question` | `answer_business_question` | Yes — plain-number side of row 1 holds |
+| 4 (both clients) | `add_to_draft` | `add_to_draft` | Did not trigger row 2 ambiguity with this wording |
+| 10 (both clients) | Tasks unsupported → `start_sales_report` | `generate_sales_report` with Tasks fallback | Client limitation, not row 3 ambiguity |
+| 29 (both clients) | `list_recent_events` | `list_recent_events` | Did not trigger row 4 confusion |
+| 19, 20 (both clients) | `search_sales_policy`, `find_products` | same | Yes — row 5 split is clear |
+
+Rows 2, 3 and 4 remain decisions you have not made; no further description
+changes were applied.

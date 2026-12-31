@@ -1,0 +1,6 @@
+# Lesson progress
+
+- **Step:** 17 - Testing, Evals and Observability (not yet tagged `step-17-done`)
+- **Last finished:** instructions 1-7 built; manual eval pass 30/30 final; architecture check 7 rules; levels 1-2 pass (44 files/358 tests); Level 4 oracle 10/10 with learner-worked SQL answers and planted failing case caught (10/11, diff 1); Level 3 browser pass with Chrome DevTools for agents and basic-host OAuth test host: User A widgets (sales chart top 3 6,709,000; orders date edge 1 row; empty orders; prefilled order form; Task status client-limits message) and User B widgets (cross-tenant A order id no rows; own order 9,600.00; monthly chart Oct 871,550), 8 screenshots and console notes saved; VERIFICATION.md and NOTES.md updated
+- **Next:** decide tool-review items 2-5 (recommended 2A create_order sentence, 3A keep both, 4A list_recent_events sentence, 5 leave as is); Talk it through with teacher; practice questions; Reflection; learner commits/pushes so CI runs; capture `claude.png`/`chatgpt.png` showing CI, eval results, a trace; tag `step-17-done`; submit form
+- **Check again:** what evals catch that tests don't, and what neither catches; how the oracle stays independent of the server's code; what must never go in logs

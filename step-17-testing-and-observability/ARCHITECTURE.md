@@ -18,6 +18,7 @@ src/tenant-db.ts             the tenant router: withTenant -> db.runAsTenant
 src/sales/ retrieval/ reports/ events/ imports/
                              query code: takes a Client, never opens one
 src/auth.ts companies.ts     auth and member queries (D1, auth data only)
+widgets/                     standalone React widgets: no imports from src/, test/ or scripts/
 ```
 
 - **The entrypoint** (`src/index.ts`) verifies the token, resolves the tenant
@@ -58,16 +59,26 @@ header comment says so.
    could hand one company another company's entry. Callers may pass the helper
    inline as the KV method's first argument; they may not store a key in a
    variable or constant first.
-5. **Only the two entrypoints** (`src/index.ts`, `src/server.ts`) **read
-   secrets from the Worker `env`** (`BETTER_AUTH_SECRET`, `REQUEST_STATE_SECRET`),
-   and only to build the auth instance or the confirmation codec.
-   `src/auth.ts` and `src/confirmations.ts` receive those secrets through
-   their typed arguments (`AuthEnv`, `ConfirmationEnv`) and never import the
-   Worker env themselves. No other module names a secret.
+5. **Only the modules that need a secret may touch it.** `src/index.ts` and
+   `src/server.ts` read `BETTER_AUTH_SECRET` and `REQUEST_STATE_SECRET` from
+   the Worker `env`. `src/auth.ts` and `src/confirmations.ts` read those
+   values only from their typed env arguments (`AuthEnv`, `ConfirmationEnv`)
+   and never import the Worker env themselves. `src/redaction.ts` may name
+   both secrets only to redact them. No other module may read or name either
+   secret.
 6. **`orgId` or `userId` never appears in a tool input schema.** The company
    and user come only from the verified token. Every tool input is a
    `z.strictObject`, so an undeclared key is rejected, and the runtime check
    (test/tenant.test.ts) proves it.
+7. **Folder imports keep the layers apart.** `src/index.ts` is the only module
+   that imports `src/server.ts`, and nothing in `src/` imports
+   `src/index.ts`. `src/tenant-db.ts` is the only module (apart from
+   `src/db.ts` itself) that imports `src/db.ts`. Query modules in `src/sales`,
+   `src/retrieval`, `src/reports`, `src/events` and `src/imports` never import
+   `src/auth.ts`, `src/index.ts` or `src/server.ts`. `src/` and `widgets/`
+   never import from `test/` or `scripts/`, `widgets/` never imports from
+   `src/`, and neither folder may value-import the `pg` driver. Only
+   `src/widgets.ts` may read the built HTML under `widgets/dist/`.
 
 ## What a change may not do
 

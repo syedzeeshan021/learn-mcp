@@ -20,7 +20,7 @@ _(deployed; `tools/list` and OAuth sign-in confirmed working by `npm run evals -
   and `withSpan`), Workers Logs and traces enabled in `cloudflare.config.ts`,
   custom spans around database, queue and workflow calls, and
   `OBSERVABILITY.md`.
-- `ARCHITECTURE.md` with six greppable boundaries, and
+- `ARCHITECTURE.md` with seven greppable boundaries, and
   `scripts/check-architecture.sh` which fails naming the rule, file and line;
   run in CI by `.github/workflows/test-step-17.yml` together with the full
   test suite.
@@ -41,7 +41,7 @@ Architecture check FAILED with 1 violation(s).
 After reverting the edit, the check passes:
 
 ```text
-Architecture check passed: 6 rules, no violations.
+Architecture check passed: 7 rules, no violations.
 ```
 
 So the check does enforce rule 1: a tool module that imports the driver fails
@@ -67,10 +67,53 @@ requests at all. `--check-prompts` still validates the prompt set against
 
 ## Manual pass
 
-**Pending observations from the learner.** Table: `evals/manual-results.md`
-(claude.ai, Claude Desktop and ChatGPT, first-pass and final per client).
-Nothing has been recorded yet; the table is marked pending until the learner
-tests each numbered case in Claude and ChatGPT.
+Completed on 2026-12-31 using the no-credit route in `evals/manual-results.md`
+(all 30 numbered cases; first-pass and final results per client):
+
+- **claude.ai:** first pass 28 PASS / 2 FAIL (cases 14 and 15). Both failed the
+  same way: for chart requests Claude called `answer_business_question`
+  instead of `get_sales_summary`, so no Sales chart widget rendered.
+- **ChatGPT:** first pass 30 PASS.
+- **Fix (tool-review item 1, Option A):** cross-pointed the descriptions of
+  `get_sales_summary` and `answer_business_question` in `src/server.ts`, then
+  redeployed. `tools/list` on the deployed server confirmed the new wording.
+- **Final retest:** after removing and re-adding the claude.ai connector to
+  clear cached tool definitions, cases 14 and 15 in claude.ai passed with
+  `get_sales_summary` and the Sales chart widget. Control cases 16 and 30
+  passed in claude.ai and were rechecked in both clients; cases 14 and 15 were
+  also rechecked in ChatGPT. **Final: 30/30 PASS in both claude.ai and
+  ChatGPT.** Claude Desktop was not tested (optional third client).
+- Case 10 passed in both clients through the documented Tasks fallback
+  (`start_sales_report`): neither web client declares the MCP Tasks extension,
+  so the TaskStatus widget could not render.
+
+## Observability checks (instruction 7)
+
+Checked against the deployed `learn-mcp-step-17` Worker with the `second-account` profile:
+
+- **Structured logs:** `cf o11y telemetry query --view events` filtered on `event = "tool_call"` returned recent tool calls with `tool`, `orgId`, `userId`, `result`, `requestId`, `durationMs` and `traceId` (for example `answer_business_question`, `get_sales_summary`), with no arguments, results, prompts or secrets.
+- **Trace:** the trace for one `answer_business_question` call (`d935f2e098ab611e9f464141c7fff6e0`) had 16 spans, from root `POST` to `mcp.tool.call` (1966 ms) with child `db.transaction` (1552 ms) and `connect`, total 2338 ms.
+- **Metrics:** a `--view calculations` query over the same 24 hours returned 68 `tool_call` events and an average `durationMs` of 1016.38 ms.
+- **Live tail:** `cf observability tail --worker learn-mcp-step-17` connected and streamed live `POST /mcp` (401) and `GET /.well-known/oauth-protected-resource` (200) events while a request was sent.
+- **CI:** `.github/workflows/test-step-17.yml` runs `bash scripts/check-architecture.sh` and `npm test`; the step-17 CI run on GitHub is pending the learner's push.
+
+## Verification (instruction 8)
+
+- **Test users/companies:** `verify-a@example.com` in Company A (admin) and `verify-b@example.com` in Company B (member), both seeded from the 2025 demo seed on the production branch, plus one fixture order each so their data differs: `VERIFY-A-2025-0001` (2025-11-15, 7 x first product) and `VERIFY-B-2025-0001` (2025-10-15, 3 x first product). Passwords are kept in the git-ignored `.dev.vars` and were entered by the learner during browser sign-in.
+- **Level 4 oracle:** the 10 answers in `verification/oracle.md` were worked out by the learner with read-only SQL through `npm run oracle:sql -- A|B "SELECT ..."` (connector role `stockroom_app`, so RLS applied). `npm run verify:oracle` passed 10/10 first run. A planted 11th case with expected revenue `861950.01` instead of `861950.00` failed as expected (`diff 1`, 10/11, exit 1); saved as `verification/oracle-results-planted-failure.md`. After removing the planted case, 10/10 passed in `verification/oracle-results.md`.
+- **Level 3 browser:** Chrome DevTools for agents (`chrome-devtools-mcp` 1.17.0) drove Chrome against the MCP Apps basic-host test host connected to the deployed `/mcp` through a local OAuth proxy; the learner signed in as User A and User B and the agent never typed a password. Widgets matched the oracle: Sales by product top 3 with revenue shown 6,709,000; 1 order on 2025-03-01; no orders for nonexistent customer; prefilled New order form; Company B saw no Company A order, saw its own order (9,600.00), and its monthly chart showed October 871,550 (not Company A's 861,950). `generate_sales_report` showed that this test host does not declare the Tasks extension. Screenshots and console notes are in `verification/browser/`.
+- **Full evidence package:** `VERIFICATION.md`, with local test host details in `verification/browser/README.md` and `console-notes.md`.
+
+### Tool-review decisions (instruction 8)
+
+All four items from the review file were decided on 2027-01-01:
+
+| Item | Decision | Change made |
+| --- | --- | --- |
+| 2 (create_order) | **A** — add one sentence | Added to description: "If the user is building an order over several messages or has not said to create it yet, use `add_to_draft` instead." |
+| 3 (report starters) | **A** — keep both | No code change; kept `generate_sales_report` (Tasks widget) and `start_sales_report` (plain background). |
+| 4 (list_recent_events vs list_orders) | **A** — add one sentence | Added to `list_recent_events` description: "Use this when the user asks what changed or happened recently; use list_orders when they ask about orders specifically." |
+| 5 (semantic search) | **leave as is** | No change. |
 
 ## Practice questions
 

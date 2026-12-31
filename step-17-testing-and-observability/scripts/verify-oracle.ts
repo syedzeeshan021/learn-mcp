@@ -35,6 +35,7 @@ type PickSpec = {
 	column?: string;
 	count?: number;
 	forbiddenMonth?: string;
+	forbiddenValue?: unknown;
 };
 
 type OracleCase = {
@@ -263,10 +264,37 @@ function applyRule(oracle: OracleCase, structured: unknown): CaseResult {
 		}
 		case "crossTenant": {
 			const month = pick.forbiddenMonth;
-			const leak =
-				month !== undefined
-					? rows.some((row) => row.month === month)
-					: rows.length > 0;
+			if (month !== undefined) {
+				const leak = rows.some((row) => row.month === month);
+				return {
+					...base,
+					pass: !leak,
+					detail: leak
+						? `the other company's data appeared (${JSON.stringify(rows).slice(0, 200)})`
+						: "no cross-tenant data in the structured result",
+				};
+			}
+			if (pick.column !== undefined) {
+				const forbiddenCents = cents(pick.forbiddenValue);
+				if (forbiddenCents === null) {
+					return {
+						...base,
+						detail: "fill pick.forbiddenValue with the other company's expected value",
+					};
+				}
+				const candidates = pick.row !== undefined ? [pickRow(rows, pick)].filter((row): row is Record<string, unknown> => row !== null) : rows;
+				const leak = candidates.some(
+					(row) => cents(row[pick.column ?? ""]) === forbiddenCents,
+				);
+				return {
+					...base,
+					pass: !leak,
+					detail: leak
+						? `the other company's value appeared (${JSON.stringify(candidates).slice(0, 200)})`
+						: "no cross-tenant data in the structured result",
+				};
+			}
+			const leak = rows.length > 0;
 			return {
 				...base,
 				pass: !leak,
@@ -299,11 +327,17 @@ async function main(): Promise<void> {
 	}
 
 	const unfilled = block.cases.filter(
-		(item) => item.expected === null || item.expected === undefined,
+		(item) =>
+			item.expected === null ||
+			item.expected === undefined ||
+			(item.rule === "crossTenant" &&
+				item.pick?.column !== undefined &&
+				(item.pick.forbiddenValue === null ||
+					item.pick.forbiddenValue === undefined)),
 	);
 	if (unfilled.length > 0) {
 		console.error(
-			"Refusing to compare: work out the answers yourself first and fill every case's `expected` in verification/oracle.md.",
+			"Refusing to compare: work out the answers yourself first and fill every case's `expected` and cross-tenant `forbiddenValue` in verification/oracle.md.",
 		);
 		for (const item of unfilled) console.error(`- ${item.id}`);
 		process.exitCode = 1;

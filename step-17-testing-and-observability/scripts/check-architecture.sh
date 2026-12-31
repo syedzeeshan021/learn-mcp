@@ -12,7 +12,7 @@
 #   - a rule broken through an indirection the patterns do not recognize
 #     (for example a helper aliased at import time);
 #   - the quality of naming, structure or error messages.
-# It enforces the six greppable boundaries in ARCHITECTURE.md and fails,
+# It enforces the seven greppable boundaries in ARCHITECTURE.md and fails,
 # naming the rule, file and line, when one is crossed. It also fails if a
 # folder or file this check relies on is missing, so it cannot be silenced by
 # deleting a directory. Exits non-zero on any violation.
@@ -41,7 +41,7 @@ missing() {
 
 # --- required structure: the check fails, not passes, if a folder is gone ----
 
-for folder in src src/sales src/retrieval src/reports src/events src/imports; do
+for folder in src src/sales src/retrieval src/reports src/events src/imports widgets; do
   if [ ! -d "$folder" ]; then
     missing "folder $folder does not exist; this check can no longer inspect the layers it guards"
   fi
@@ -61,7 +61,7 @@ while IFS= read -r loc; do
     "$(echo "$loc" | cut -d: -f1)" \
     "$(echo "$loc" | cut -d: -f2)" \
     "tool or query code imports the database driver as a value; import the Client type instead and receive it from withTenant (ARCHITECTURE.md rule 1)"
-done < <(grep -RIn --include='*.ts' -E 'import[^(]*\{[^}]*\}[^(]*from "pg"' src \
+done < <(grep -RIn --include='*.ts' --include='*.tsx' --exclude-dir=dist -E "from[[:space:]]+[\"']pg[\"']" src widgets \
   | grep -v 'import type' \
   | grep -v '^src/db.ts:')
 
@@ -161,6 +161,76 @@ done < <(grep -nE '\s(org_?id|organization_?id|company_?id|user_?id|tenant_?id)\
   src/server.ts src/reports/tasks.ts src/events/protocol.ts src/events/recent.ts src/imports/messages.ts src/reports/schema.ts \
   | grep -vE ':\s*(\*|//)')
 
+# Rule 7: folder imports keep the layers apart. Only the entrypoint imports
+# the server registration module.
+while IFS= read -r loc; do
+  [ -n "$loc" ] || continue
+  fail "rule 7: only src/index.ts imports src/server.ts" \
+    "$(echo "$loc" | cut -d: -f1)" \
+    "$(echo "$loc" | cut -d: -f2)" \
+    "src/server.ts may only be imported by the entrypoint (ARCHITECTURE.md rule 7)"
+done < <(grep -RIn --include='*.ts' --include='*.tsx' -E "(from|import)[[:space:]]+[\"'](\./|\.\./)+server(\.ts|\.js)?[\"']" src \
+  | grep -v '^src/index\.ts:')
+
+# Rule 7b: nothing in src imports the entrypoint.
+while IFS= read -r loc; do
+  [ -n "$loc" ] || continue
+  fail "rule 7: nothing in src imports src/index.ts" \
+    "$(echo "$loc" | cut -d: -f1)" \
+    "$(echo "$loc" | cut -d: -f2)" \
+    "src/index.ts is the entrypoint and must not be pulled into a module (ARCHITECTURE.md rule 7)"
+done < <(grep -RIn --include='*.ts' --include='*.tsx' -E "(from|import)[[:space:]]+[\"'](\./|\.\./)+index(\.ts|\.js)?[\"']" src)
+
+# Rule 7c: only the tenant router imports the database module (apart from
+# src/db.ts itself, which defines it).
+while IFS= read -r loc; do
+  [ -n "$loc" ] || continue
+  fail "rule 7: only src/tenant-db.ts imports src/db.ts" \
+    "$(echo "$loc" | cut -d: -f1)" \
+    "$(echo "$loc" | cut -d: -f2)" \
+    "database access goes through the tenant router, not a direct import of src/db.ts (ARCHITECTURE.md rule 7)"
+done < <(grep -RIn --include='*.ts' --include='*.tsx' -E "(from|import)[[:space:]]+[\"'](\./|\.\./)+db(\.ts|\.js)?[\"']" src \
+  | grep -v -E '^src/(db|tenant-db)\.ts:')
+
+# Rule 7d: query modules in the five query folders never import auth, the
+# entrypoint or the registration module.
+while IFS= read -r loc; do
+  [ -n "$loc" ] || continue
+  fail "rule 7: query modules do not import auth, the entrypoint or server.ts" \
+    "$(echo "$loc" | cut -d: -f1)" \
+    "$(echo "$loc" | cut -d: -f2)" \
+    "query code keeps to query/tenant layers; it must not pull in auth or request wiring (ARCHITECTURE.md rule 7)"
+done < <(grep -RIn --include='*.ts' --include='*.tsx' -E "(from|import)[[:space:]]+[\"'](\./|\.\./)+(auth|index|server)(\.ts|\.js)?[\"']" src/sales src/retrieval src/reports src/events src/imports)
+
+# Rule 7e: production code and widgets never import test or script code.
+while IFS= read -r loc; do
+  [ -n "$loc" ] || continue
+  fail "rule 7: src and widgets never import test or scripts" \
+    "$(echo "$loc" | cut -d: -f1)" \
+    "$(echo "$loc" | cut -d: -f2)" \
+    "production code and widgets must not depend on test or script code (ARCHITECTURE.md rule 7)"
+done < <(grep -RIn --include='*.ts' --include='*.tsx' --exclude-dir=dist -E "(from|import)[[:space:]]+[\"'](\./|\.\./)+(test|scripts)(/|[\"'])" src widgets)
+
+# Rule 7f: widgets are standalone and never import server code.
+while IFS= read -r loc; do
+  [ -n "$loc" ] || continue
+  fail "rule 7: widgets never import src" \
+    "$(echo "$loc" | cut -d: -f1)" \
+    "$(echo "$loc" | cut -d: -f2)" \
+    "widgets are self-contained and must not import server modules from src/ (ARCHITECTURE.md rule 7)"
+done < <(grep -RIn --include='*.ts' --include='*.tsx' --exclude-dir=dist -E "(from|import)[[:space:]]+[\"'](\./|\.\./)+src(/|[\"'])" widgets)
+
+# Rule 7g: only src/widgets.ts reads the built widget HTML. Rule 1 already
+# rejects a value import of pg in src/ and widgets/.
+while IFS= read -r loc; do
+  [ -n "$loc" ] || continue
+  fail "rule 7: only src/widgets.ts reads widgets/dist" \
+    "$(echo "$loc" | cut -d: -f1)" \
+    "$(echo "$loc" | cut -d: -f2)" \
+    "built widget HTML is loaded only through src/widgets.ts (ARCHITECTURE.md rule 7)"
+done < <(grep -RIn --include='*.ts' --include='*.tsx' --exclude-dir=dist 'widgets/dist' src widgets \
+  | grep -v '^src/widgets\.ts:')
+
 # --- summary -----------------------------------------------------------------
 
 if [ "$failures" -gt 0 ]; then
@@ -169,5 +239,5 @@ if [ "$failures" -gt 0 ]; then
   exit 1
 fi
 
-echo "Architecture check passed: 6 rules, no violations."
+echo "Architecture check passed: 7 rules, no violations."
 exit 0

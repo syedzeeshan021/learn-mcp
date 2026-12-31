@@ -22,6 +22,7 @@
     "eval:retrieval": "node --env-file=.dev.vars db/eval-retrieval.ts",
     "evals": "node --env-file=.dev.vars scripts/evals.ts",
     "verify:oracle": "node --env-file=.dev.vars scripts/verify-oracle.ts",
+    "oracle:sql": "node --env-file=.dev.vars scripts/oracle-query.ts",
     "set-role-password": "node --env-file=.dev.vars db/set-app-role-password.ts",
     "which-database": "node --env-file=.dev.vars db/which-database.ts",
     "verify-email": "node db/verify-email.ts"
