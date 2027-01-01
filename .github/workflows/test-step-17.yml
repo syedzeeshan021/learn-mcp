@@ -41,7 +41,108 @@ jobs:
       - name: Full test suite
         # Vitest runs inside the Workers runtime through this step's
         # cloudflare.config.ts. The database-backed suites skip on the
-        # placeholder connection strings above; the cross-tenant suite over
-        # D1-backed /mcp still runs, so tenant isolation is checked on every
-        # push.
+        # placeholder connection strings above; the cross-tenant suite runs
+        # against two local Postgres databases in the job below.
         run: npm test
+
+  cross-tenant:
+    name: Cross-tenant isolation
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # The test suite never calls Workers AI, so it needs no token.
+      EMBEDDER: test
+      # Two real Postgres databases stand in for the shared and enterprise
+      # Neon branches. The stockroom_app role is created by migration 0005
+      # without a login; the bootstrap steps below give it one for CI only.
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgresql://stockroom_app:ci_stockroom_password@localhost:5432/ci_shared?sslmode=disable
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE: postgresql://stockroom_app:ci_stockroom_password@localhost:5432/ci_enterprise?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create Postgres roles, databases and pgvector
+        # neondb_owner runs the migrations, neon_superuser exists because
+        # migration 0007 revokes TRUNCATE from it, and the postgres superuser
+        # installs pgvector once per database before the migrations run.
+        run: |
+          node --input-type=module - <<'NODE'
+          import pg from "pg";
+
+          const admin = new pg.Client({
+            connectionString:
+              "postgresql://postgres:ci_postgres_password@localhost:5432/postgres?sslmode=disable",
+          });
+          await admin.connect();
+          await admin.query(
+            "CREATE ROLE neondb_owner LOGIN CREATEROLE PASSWORD 'ci_owner_password'",
+          );
+          await admin.query("CREATE ROLE neon_superuser NOLOGIN");
+          await admin.query("CREATE DATABASE ci_shared OWNER neondb_owner");
+          await admin.query(
+            "CREATE DATABASE ci_enterprise OWNER neondb_owner",
+          );
+          await admin.end();
+
+          for (const database of ["ci_shared", "ci_enterprise"]) {
+            const client = new pg.Client({
+              connectionString: `postgresql://postgres:ci_postgres_password@localhost:5432/${database}?sslmode=disable`,
+            });
+            await client.connect();
+            await client.query("CREATE EXTENSION IF NOT EXISTS vector");
+            await client.end();
+          }
+          NODE
+
+      - name: Apply migrations to both databases
+        # 0005 creates the NOLOGIN connector role; the tests connect as it
+        # through the two local Hyperdrive bindings above.
+        run: |
+          node db/migrate.ts "postgresql://neondb_owner:ci_owner_password@localhost:5432/ci_shared?sslmode=disable"
+          node db/migrate.ts "postgresql://neondb_owner:ci_owner_password@localhost:5432/ci_enterprise?sslmode=disable"
+
+      - name: Enable the connector role's CI login
+        run: |
+          node --input-type=module - <<'NODE'
+          import pg from "pg";
+
+          const admin = new pg.Client({
+            connectionString:
+              "postgresql://postgres:ci_postgres_password@localhost:5432/postgres?sslmode=disable",
+          });
+          await admin.connect();
+          await admin.query(
+            "ALTER ROLE stockroom_app LOGIN PASSWORD 'ci_stockroom_password'",
+          );
+          await admin.end();
+          NODE
+
+      - name: Build widgets
+        run: npm run build:widgets
+
+      - name: Cross-tenant isolation suite
+        run: npx vitest run test/tenancy/isolation.test.ts
