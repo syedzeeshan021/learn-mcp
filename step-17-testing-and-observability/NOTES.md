@@ -55,6 +55,12 @@ Checked against the deployed `learn-mcp-step-17` Worker with the `second-account
 - **Live tail:** `cf observability tail --worker learn-mcp-step-17` connected and streamed live `POST /mcp` (401) and `GET /.well-known/oauth-protected-resource` (200) events while a request was sent.
 - **CI:** `.github/workflows/test-step-17.yml` runs `bash scripts/check-architecture.sh` and `npm test`; the step-17 CI run on GitHub is pending the learner's push.
 
+## Vitest and CI testing (instruction 8)
+
+- **Local test results:** `npm test` in the Workers runtime passes: **44 test files, 358 tests passed** (Duration 385.72s). Architecture check `bash scripts/check-architecture.sh` passes: **7 rules, no violations**.
+- **Evals replace automated CI:** No Claude API credits are available for the automated run, so the complete manual pass in `evals/manual-results.md` replaces the automated run: all 30 numbered cases in claude.ai (or Claude Desktop) and ChatGPT, with first-pass and final results. The `npm run evals` script remains complete and makes **no paid calls by default**: it validates the 30 numbered cases against the staging server's `tools/list`, skips the Claude API, and exits 0. Paid calls require the explicit `--paid` flag (`npm run evals -- --paid`), and `--dry-run` makes no requests at all.
+- **CI status:** The GitHub Actions CI workflow has not yet run because the work is still in the local fork; it will run automatically after `git push`. When it runs, it will execute `bash scripts/check-architecture.sh` and `npm test`, and the manual eval results (30/30 PASS in both claude.ai and ChatGPT) will serve as the evaluation evidence.
+
 ## Verification (instruction 8)
 
 - **Test users/companies:** `verify-a@example.com` in Company A (admin) and `verify-b@example.com` in Company B (member), both seeded from the 2025 demo seed on the production branch, plus one fixture order each so their data differs: `VERIFY-A-2025-0001` (2025-11-15, 7 x first product) and `VERIFY-B-2025-0001` (2025-10-15, 3 x first product). Passwords are kept in the git-ignored `.dev.vars` and were entered by the learner during browser sign-in.
