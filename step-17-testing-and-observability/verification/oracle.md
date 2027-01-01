@@ -32,7 +32,7 @@ answers.
 
 | # | Kind | Question, asked as | Tool | Answer (you fill in) | How you worked it out (you fill in) |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | Money total | "What were our sales in October 2025?" (Company A) | `answer_business_question` (monthly_revenue) — October row | | |
+| 1 | Money total | "What were our sales in October 2025?" (Company A) | `answer_business_question` (monthly_revenue) — October row | 861950.00 | Summed quantity × unit_price for Company A orders dated 2025-10-01 to 2025-10-31 using my own SQL on the production branch |
 | 2 | Money total | "What was our average order value?" (Company A) | `answer_business_question` (average_order_value) | 108725.88 | Total revenue ÷ number of orders using my own SQL on the production branch, rounded to the cent |
 | 3 | Top-N ranking | "Show our top 3 products by revenue as a chart." (Company A) | `get_sales_summary` (groupBy product, limit 3) | Standing Desk, Ergonomic Chair, Filing Cabinet | Summed quantity × unit_price per product from order_items joined to products with my own SQL, sorted highest first |
 | 4 | Top-N ranking | "Which customers ordered most?" (Company A) | `answer_business_question` (best_customers) — first row | Sana Malik | Summed quantity × unit_price per customer from orders, order_items and customers with my own SQL, sorted highest first |

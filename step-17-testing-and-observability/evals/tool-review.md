@@ -7,8 +7,8 @@ and the manual pass (`manual-results.md`) are what confirm or refute each
 suspected confusion, so **revisit this file after those runs**: a prompt whose
 expected tool the model got wrong is evidence for the row it names.
 
-Every proposal below is a **decision for you to make**; nothing has been
-changed. Each lists the options with what they cost, and a recommendation.
+Every proposal below has been decided: the chosen option is checked and an
+**Applied** note records the change and the evidence from the manual pass.
 
 ## The families
 
@@ -81,7 +81,11 @@ for maya@…" (prompt 4) is genuinely ambiguous between `add_to_draft` and
   entry. Rejected: the form widget is the generative-UI entry point; prompt 2
   tests it.
 
-**Your decision:** ☐ A ☐ B ☐ C ☐ leave as is
+**Your decision:** ☑ A ☐ B ☐ C ☐ leave as is
+
+**Applied (2027-01-01):** Option A was chosen and the sentence was added to
+`create_order` in `src/server.ts`. The manual pass chose `add_to_draft` for
+case 4 in both clients, so this wording did not trigger the ambiguity.
 
 ### 3. Two report starters
 
@@ -100,7 +104,12 @@ and each description already points the other way. Prompts 10 and 11 test the
   model would have to know the client's capability, which the server knows
   better.
 
-**Your decision:** ☐ A ☐ B ☐ C ☐ leave as is
+**Your decision:** ☑ A ☐ B ☐ C ☐ leave as is
+
+**Applied (2027-01-01):** Option A was chosen and both starters were kept;
+no code changed. In the manual pass, case 10 fell back to `start_sales_report`
+in both clients because neither declared the Tasks extension. That was a
+client limitation, not a tool-choice ambiguity.
 
 ### 4. "What's new?" — `list_recent_events` vs `list_orders`
 
@@ -116,7 +125,12 @@ model answers "any news?" with `list_orders`.
   yet: claude.ai and Claude Desktop have no Events support today, so the
   fallback is the only path that works everywhere.
 
-**Your decision:** ☐ A ☐ B ☐ leave as is
+**Your decision:** ☑ A ☐ B ☐ leave as is
+
+**Applied (2027-01-01):** Option A was chosen and the sentence was added to
+`list_recent_events` in `src/server.ts`. The manual pass chose
+`list_recent_events` for case 29 in both clients, so the wording did not
+trigger confusion with `list_orders`.
 
 ### 5. Two semantic searches
 
@@ -126,7 +140,11 @@ same shape (cite or abstain). Descriptions differ clearly; the prompt pair
 pick a corpus argument, which is exactly the kind of subtle argument a model
 gets wrong. **Recommendation: leave as is.**
 
-**Your decision:** ☐ leave as is ☐ other: ________
+**Your decision:** ☑ leave as is ☐ other: ________
+
+**Applied (2027-01-01):** Left as is; no code changed. In the manual pass,
+cases 19 and 20 chose `search_sales_policy` and `find_products` respectively
+in both clients, confirming the split is clear.
 
 ### 6. Naming symmetry worth keeping
 
@@ -152,5 +170,9 @@ from the manual pass, both clients:
 | 29 (both clients) | `list_recent_events` | `list_recent_events` | Did not trigger row 4 confusion |
 | 19, 20 (both clients) | `search_sales_policy`, `find_products` | same | Yes — row 5 split is clear |
 
-Rows 2, 3 and 4 remain decisions you have not made; no further description
-changes were applied.
+All items are decided and applied: item 1 was fixed with the cross-pointed
+descriptions and confirmed by the final retest; item 2 added the `create_order`
+sentence; item 3 kept both report starters with no code change; item 4 added
+the `list_recent_events` sentence; item 5 was left as is. The manual pass
+above is the evidence, and the paid automated run could not complete because
+the Anthropic account had no credit left (see `NOTES.md`).

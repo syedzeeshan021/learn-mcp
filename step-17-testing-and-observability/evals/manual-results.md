@@ -85,4 +85,5 @@ case. Nothing here changes a rule in `ARCHITECTURE.md`.
 
 | Case | Client | What failed | Description change made | Re-run result |
 | --- | --- | --- | --- | --- |
-| | | | | |
+| 14 `sales-chart-top-customers` | claude.ai | Called `answer_business_question` with `best_customers` instead of `get_sales_summary` (`groupBy: "customer"`, `limit: 5`), so no Sales chart widget rendered. | Cross-pointed the `get_sales_summary` and `answer_business_question` descriptions in `src/server.ts` (Option A, tool-review item 1), deployed, then removed and re-added the claude.ai connector to clear cached tool definitions. | PASS: `get_sales_summary` with `groupBy: "customer"`, `limit: 5` and the Sales chart widget rendered; control cases 16 and 30 stayed on `answer_business_question`. |
+| 15 `sales-chart-monthly` | claude.ai | Called `answer_business_question` with `monthly_revenue` instead of `get_sales_summary` (`groupBy: "month"`), so no Sales chart widget rendered. | Same cross-pointed descriptions as case 14; deployed, then removed and re-added the claude.ai connector to clear cached tool definitions. | PASS: `get_sales_summary` with `groupBy: "month"` (`limit: 50`) and the Sales chart widget rendered all 12 months; control cases 16 and 30 stayed on `answer_business_question`. |
