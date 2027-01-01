@@ -17,6 +17,8 @@ import {
 	type TestUser,
 } from "./helpers";
 
+declare const __HAS_DEV_BRANCH__: boolean;
+
 const FORM_ELICITATION = { elicitation: { form: {} } };
 const URL_ONLY_ELICITATION = { elicitation: { url: {} } };
 
@@ -316,18 +318,34 @@ describe("elicitation confirmation with sealed requestState", () => {
 		});
 		expect(resultOf(wrong).isError).toBe(true);
 		expect(textOf(wrong)).toContain("did not match");
-
-		const confirmed = await modernCall(token, "add_policy_document", args, {
-			requestState: result.requestState,
-			inputResponses: accepted(args.file),
-			id: 3,
-		});
-		expect(resultOf(confirmed).isError).toBeUndefined();
-		expect(resultOf(confirmed).structuredContent).toMatchObject({
-			file: args.file,
-			passages: 1,
-		});
 	});
+
+	it.skipIf(!__HAS_DEV_BRANCH__)(
+		"writes the policy document once the exact file name is confirmed",
+		async () => {
+			const user = await createUser("Confirm policy write");
+			const token = await mintToken(user);
+			const args = {
+				file: `confirm-${user.orgId}.md`,
+				content:
+					"# Confirm Policy\n\n1. Standard customers may receive a discount of up to 10 percent.\n",
+			};
+			const response = await modernCall(token, "add_policy_document", args);
+			const result = resultOf(response);
+			expect(result.resultType).toBe("input_required");
+
+			const confirmed = await modernCall(token, "add_policy_document", args, {
+				requestState: result.requestState,
+				inputResponses: accepted(args.file),
+				id: 3,
+			});
+			expect(resultOf(confirmed).isError).toBeUndefined();
+			expect(resultOf(confirmed).structuredContent).toMatchObject({
+				file: args.file,
+				passages: 1,
+			});
+		},
+	);
 });
 
 describe("two-call fallback for clients without form elicitation", () => {

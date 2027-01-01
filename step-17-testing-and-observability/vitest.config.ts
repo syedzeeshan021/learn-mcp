@@ -24,6 +24,14 @@ if (process.env.REQUEST_STATE_SECRET === undefined) {
     "test-request-state-secret-0123456789abcdef0123456789abcdef";
 }
 
+// A local test secret for Better Auth sessions, cookies and OAuth state. CI has
+// no .dev.vars, so without this every session cookie would be signed with no
+// secret and treated as signed out. A real .dev.vars value still wins locally.
+if (process.env.BETTER_AUTH_SECRET === undefined) {
+  process.env.BETTER_AUTH_SECRET =
+    "test-better-auth-secret-0123456789abcdef0123456789abcdef";
+}
+
 /**
  * A local Hyperdrive string counts as configured when it is a Postgres URL for
  * a real host. Placeholders (`.dev.vars.example`, or the fail-closed enterprise

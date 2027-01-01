@@ -18,6 +18,10 @@ coverage/
 .env
 .env.*
 !.env.example
+# Ad-hoc secret dumps (e.g. secrets.txt written by an agent)
+secrets.txt
+secrets.*.txt
+*.secrets.txt
 
 # OS and editor clutter
 .DS_Store
@@ -25,6 +29,12 @@ coverage/
 # Hyperdrive request with a database password (docs/cloudflare-cli-with-your-agent.md)
 hyperdrive.json
 hyperdrive-enterprise.json
+hyperdrive-staging.json
+hyperdrive-staging-enterprise.json
+
+# First-deploy secrets file (contains Worker secret values; delete after use)
+deploy-secrets.env
+secrets.env
 
 # Python caches from the bootcamp skills
 __pycache__/

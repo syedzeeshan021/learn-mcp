@@ -1,0 +1,168 @@
+name: Step 18 tests and deploys
+
+on:
+  push:
+  pull_request:
+
+# A production deploy waits for a named reviewer in the `production`
+# environment before this job runs. The evaluation job must finish green
+# first, so a release with a failing eval prompt never reaches the gate.
+concurrency:
+  group: step-18-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    name: Tests and architecture check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    env:
+      # Tests and CI use the deterministic test embedder: no network, no
+      # token and no Cloudflare login.
+      EMBEDDER: test
+      # Placeholder local Hyperdrive strings keep cloudflare.config.ts valid
+      # for the Workers test runner while remote bindings stay off. The "@host/"
+      # placeholder makes vitest.config.ts skip the tests that need a real
+      # Neon branch, so CI needs no database credentials.
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgresql://stockroom_app:placeholder@host/neondb?sslmode=require
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE: postgresql://stockroom_app:placeholder@host/neondb?sslmode=require
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Architecture check
+        # Fails any change that crosses a boundary in ARCHITECTURE.md, and
+        # fails if a folder or search it relies on is missing.
+        run: bash scripts/check-architecture.sh
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Full test suite
+        # Vitest runs inside the Workers runtime through this step's
+        # cloudflare.config.ts. The database-backed suites skip on the
+        # placeholder connection strings above; the cross-tenant suite over
+        # D1-backed /mcp still runs, so tenant isolation is checked on every
+        # push.
+        run: npm test
+
+  deploy-staging:
+    name: Deploy staging
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://learn-mcp-step-18-staging.learn-mcp-step-15-and-onwards.workers.dev
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the staging bundle once
+        # Builds the widgets, then one Worker build recorded as staging mode.
+        # The deploy below ships this exact build without rebuilding it.
+        run: npm run build:staging
+
+      - name: Deploy the prebuilt staging bundle
+        run: npm run deploy:prebuilt:staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  evals:
+    name: Automated evals against staging
+    needs: deploy-staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run the step 17 eval script against staging
+        # --paid is the explicit opt-in for Claude API calls. The script exits
+        # non-zero when any prompt fails, which blocks the production job.
+        run: npm run evals -- --paid
+        env:
+          EVAL_MCP_URL: https://learn-mcp-step-18-staging.learn-mcp-step-15-and-onwards.workers.dev/mcp
+          EVAL_USER_EMAIL: ${{ secrets.EVAL_USER_EMAIL }}
+          EVAL_USER_PASSWORD: ${{ secrets.EVAL_USER_PASSWORD }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - name: Upload eval results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: step-18-evals
+          path: |
+            step-18-deploy-and-test/evals/results.md
+            step-18-deploy-and-test/evals/results.json
+
+  deploy-production:
+    name: Deploy production (manual approval)
+    needs: evals
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Configure required reviewers on this GitHub environment so the job waits
+    # for a person to approve the production release.
+    environment:
+      name: production
+      url: https://learn-mcp-step-18.learn-mcp-step-15-and-onwards.workers.dev
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the production bundle once
+        run: npm run build:production
+
+      - name: Deploy the prebuilt production bundle
+        run: npm run deploy:prebuilt:production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
